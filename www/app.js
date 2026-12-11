@@ -35,13 +35,16 @@ coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0
 dl:'<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>',ul:'<path d="M12 16V5M8 9l4-4 4 4M5 20h14"/>',
 arrowl:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
 lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-back:'<path d="M20 6H9l-6 6 6 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM15 10l4 4M19 10l-4 4"/>'
+back:'<path d="M20 6H9l-6 6 6 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM15 10l4 4M19 10l-4 4"/>',
+finger:'<path d="M12 11v3a5 5 0 0 1-1.5 3.5M8 14a4 4 0 0 1 8 0v1M6 12a6 6 0 0 1 12 0v2c0 2-.5 3.5-1.5 5M9 21c1-1.2 1.5-2.4 1.5-4M4 9a8 8 0 0 1 16 0"/>',
+palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-.9-.6-1.2-.6-2 0-.8.6-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4-4-8-9-8z"/><circle cx="7.5" cy="11" r=".9"/><circle cx="10" cy="7.5" r=".9"/><circle cx="14.5" cy="7.5" r=".9"/>',
+drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'
 };
 function ic(n,c){return '<svg class="ic '+(c||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'}
 var LOGO='<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" rx="24" fill="#EFF3F0"/><rect x="26" y="18" width="48" height="62" rx="7" fill="#19D46E"/><path d="M36 34H62M36 46H54M36 58H46" stroke="#EFF3F0" stroke-width="4" stroke-linecap="round"/><circle cx="68" cy="70" r="14" fill="#FF8F3A" stroke="#EFF3F0" stroke-width="4"/></svg>';
 
 /* ---------- data ---------- */
-function defaults(){return{v:1,settings:{lang:null,theme:'system',currency:'DZD',shopName:'',onboarded:false,lock:null},persons:[],entries:[]}}
+function defaults(){return{v:1,settings:{lang:null,theme:'system',currency:'DZD',shopName:'',onboarded:false,lock:null,lockDelay:0,accent:'#2F9E6A',amtMode:'auto',amtShop:null,amtPeople:null},persons:[],entries:[]}}
 function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r),f=defaults();return{v:1,settings:Object.assign(f.settings,d.settings||{}),persons:d.persons||[],entries:d.entries||[]}}}catch(e){}return defaults()}
 var db=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('⚠')}}
@@ -65,10 +68,36 @@ function num(v){v=String(v||'').replace(/[٠-٩]/g,function(c){return c.charCode
 function first(n){var a=Array.from(String(n||'').trim());return a.length?a[0].toUpperCase():'?'}
 function lines(t){return String(t||'').split('\n').map(function(s){return s.trim()}).filter(Boolean)}
 
+/* ---------- colors ---------- */
+var ACCENTS=['#2F9E6A','#1FA2A6','#3B9AE1','#8B7CF6','#E86A9A','#F28A2E','#E0A81C','#E5604D'];
+var AUTO={'#2F9E6A':['#FF6A00','#10C763'],'#1FA2A6':['#FF6A00','#84CC16'],'#3B9AE1':['#FF6A00','#10C763'],'#8B7CF6':['#FF6A00','#10C763'],'#E86A9A':['#FF8A00','#10C763'],'#F28A2E':['#E11D48','#10C763'],'#E0A81C':['#EF4444','#10C763'],'#E5604D':['#F59E0B','#10C763']};
+var SHOPC=['#FF6A00','#EF4444','#E11D48','#F59E0B','#EC4899','#8B5CF6','#3B82F6','#64748B'];
+var PEOPLEC=['#10C763','#22C55E','#14B8A6','#84CC16','#3B82F6','#06B6D4','#8B5CF6','#64748B'];
+function h2r(h){h=h.replace('#','');return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
+function r2h(r){return '#'+r.map(function(x){x=Math.max(0,Math.min(255,Math.round(x)));return ('0'+x.toString(16)).slice(-2)}).join('')}
+function mix(a,b,t){var x=h2r(a),y=h2r(b);return r2h([x[0]+(y[0]-x[0])*t,x[1]+(y[1]-x[1])*t,x[2]+(y[2]-x[2])*t])}
+function lum(h){var c=h2r(h).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function contrast(a,b){var l1=lum(a),l2=lum(b),t;if(l1<l2){t=l1;l1=l2;l2=t}return(l1+.05)/(l2+.05)}
+function ensure(col,bg,dark){var c=col,i=0;while(contrast(c,bg)<2.2&&i<20){c=mix(c,dark?'#FFFFFF':'#000000',.08);i++}return c}
+function onColor(h){return lum(h)>.42?'#14201A':'#FFFFFF'}
+function amtPair(){var s=db.settings;if(s.amtMode==='custom')return[s.amtShop||AUTO[ACCENTS[0]][0],s.amtPeople||AUTO[ACCENTS[0]][1]];return AUTO[s.accent||ACCENTS[0]]||AUTO[ACCENTS[0]]}
+function applyColors(){
+  var dark=isDark(),acc=db.settings.accent||ACCENTS[0],st=D.documentElement.style;
+  function set(k,v){st.setProperty(k,v)}
+  var pri=dark?mix(acc,'#000000',.2):acc,ptx=onColor(pri),bl=mix(acc,'#FFFFFF',.35);
+  set('--pri',pri);set('--pri-tx',ptx);set('--pri-sub',mix(ptx,pri,.25));
+  if(dark){set('--btn-l',bl);set('--btn-l-tx',onColor(bl));set('--pill',mix(acc,'#121212',.74));set('--pill-tx',bl);set('--chip',mix(acc,'#1E1E1E',.8));set('--chip-tx',bl);set('--accent-fg',bl)}
+  else{set('--btn-l',mix(acc,'#FFFFFF',.78));set('--btn-l-tx',mix(acc,'#000000',.62));set('--pill',mix(acc,'#FFFFFF',.8));set('--pill-tx',mix(acc,'#000000',.55));set('--chip',mix(acc,'#FFFFFF',.86));set('--chip-tx',mix(acc,'#000000',.55));set('--accent-fg',mix(acc,'#000000',.38))}
+  var cb=dark?'#1E1E1E':'#FFFFFF',pr=amtPair(),a=ensure(pr[0],cb,dark),b=ensure(pr[1],cb,dark);
+  if(dark){a=mix(a,'#FFFFFF',.12);b=mix(b,'#FFFFFF',.12)}
+  set('--org',a);set('--org-bg',mix(a,cb,dark?.8:.86));set('--on-org',onColor(a));
+  set('--grn',b);set('--grn-bg',mix(b,cb,dark?.8:.86));set('--on-grn',onColor(b));
+}
+
 /* ---------- theme / language / status bar ---------- */
 function isDark(){var t=db.settings.theme;return t==='dark'||(t==='system'&&W.matchMedia&&W.matchMedia('(prefers-color-scheme: dark)').matches)}
 function statusBar(color,dark){var S=PL('StatusBar');if(!S)return;try{S.setOverlaysWebView({overlay:false});S.setStyle({style:dark?'DARK':'LIGHT'});S.setBackgroundColor({color:color})}catch(e){}}
-function applyTheme(){var d=isDark();D.documentElement.setAttribute('data-theme',d?'dark':'light');if(!db.settings.onboarded)statusBar('#2F9E6A',true);else statusBar(d?'#000000':'#F4F8F5',d)}
+function applyTheme(){var d=isDark(),acc=db.settings.accent||ACCENTS[0];D.documentElement.setAttribute('data-theme',d?'dark':'light');applyColors();if(!db.settings.onboarded)statusBar(acc,lum(acc)<.42);else statusBar(d?'#121212':'#F7F7F7',d)}
 function applyLang(){L=db.settings.lang&&I[db.settings.lang]?db.settings.lang:detectLang();D.documentElement.lang=L;D.documentElement.dir=L==='ar'?'rtl':'ltr';D.title=T('app')}
 
 /* ---------- ui state ---------- */
@@ -153,19 +182,28 @@ function dd(key,opts,sel){
   return '<div class="dd">'+opts.map(function(o){return '<button class="'+(o[0]===sel?'on':'')+'" data-a="set'+key+'" data-v="'+o[0]+'"><span>'+esc(o[1])+'</span>'+(o[0]===sel?ic('check'):'')+'</button>'}).join('')+'</div>';
 }
 function profileHTML(){
-  var s=db.settings,name=s.shopName||T('defShop');
+  var s=db.settings,name=s.shopName||T('defShop'),lock=s.lock;
   var langs=[['ar','العربية'],['en','English'],['fr','Français']];
   var themes=[['light',T('light')],['dark',T('dark')],['system',T('system')]];
   var curs=Object.keys(CURS).map(function(k){return[k,k+' · '+(CURS[k][L]||CURS[k].en)]});
-  var lname=langs.filter(function(x){return x[0]===L})[0][1];
-  var tname=themes.filter(function(x){return x[0]===s.theme})[0][1];
+  var methods=[['pin',T('pin')]];if(bioOK||(lock&&lock.m==='bio'))methods.push(['bio',T('fingerprint')]);
+  var delays=[['0',T('immediately')],['30',T('m30')],['60',T('m1')],['300',T('m5')],['900',T('m15')]];
+  function nm(list,v){return list.filter(function(x){return x[0]===v})[0][1]}
+  var acc=s.accent||ACCENTS[0],pr=amtPair();
+  var secRows='';
+  if(lock){
+    secRows+='<div class="rw"><button class="row" data-a="dd" data-v="lockm">'+ic('finger')+'<span class="k">'+T('lockMethod')+'</span><span class="v">'+nm(methods,lock.m||'pin')+'</span>'+ic('sel')+'</button>'+dd('lockm',methods,lock.m||'pin')+'</div>';
+    secRows+='<div class="rw"><button class="row" data-a="dd" data-v="lockd">'+ic('lock')+'<span class="k">'+T('lockAfter')+'</span><span class="v">'+nm(delays,String(s.lockDelay||0))+'</span>'+ic('sel')+'</button>'+dd('lockd',delays,String(s.lockDelay||0))+'</div>';
+    if(lock.m!=='bio')secRows+='<div class="rw"><button class="row" data-a="lockchange">'+ic('pencil')+'<span class="k">'+T('changePin')+'</span>'+ic('chev','fwd')+'</button></div>';
+  }
   return '<div class="view"><div class="pf"><div class="pav">'+esc(first(name))+'</div><b>'+esc(name)+'</b><button data-a="editname">'+ic('pencil')+T('editName')+'</button></div>'+
   '<div class="h">'+T('prefs')+'</div><div class="grp">'+
-  '<div class="rw"><button class="row" data-a="dd" data-v="lang">'+ic('globe')+'<span class="k">'+T('lang')+'</span><span class="v">'+lname+'</span>'+ic('sel')+'</button>'+dd('lang',langs,L)+'</div>'+
-  '<div class="rw"><button class="row" data-a="dd" data-v="theme">'+ic('contrast')+'<span class="k">'+T('theme')+'</span><span class="v">'+tname+'</span>'+ic('sel')+'</button>'+dd('theme',themes,s.theme)+'</div></div>'+
+  '<div class="rw"><button class="row" data-a="dd" data-v="lang">'+ic('globe')+'<span class="k">'+T('lang')+'</span><span class="v">'+nm(langs,L)+'</span>'+ic('sel')+'</button>'+dd('lang',langs,L)+'</div>'+
+  '<div class="rw"><button class="row" data-a="dd" data-v="theme">'+ic('contrast')+'<span class="k">'+T('theme')+'</span><span class="v">'+nm(themes,s.theme)+'</span>'+ic('sel')+'</button>'+dd('theme',themes,s.theme)+'</div>'+
+  '<div class="rw"><button class="row" data-a="accent">'+ic('palette')+'<span class="k">'+T('accent')+'</span><span class="dot" style="background:'+acc+'"></span>'+ic('chev','fwd')+'</button></div>'+
+  '<div class="rw"><button class="row" data-a="amts">'+ic('drop')+'<span class="k">'+T('amts')+'</span><span class="dot2"><i style="background:var(--org)"></i><i style="background:var(--grn)"></i></span>'+ic('chev','fwd')+'</button></div></div>'+
   '<div class="h">'+T('security')+'</div><div class="grp">'+
-  '<div class="rw"><button class="row" data-a="locktoggle">'+ic('lock')+'<span class="k">'+T('appLock')+'</span><span class="sw'+(s.lock?' on':'')+'"></span></button></div>'+
-  (s.lock?'<div class="rw"><button class="row" data-a="lockchange">'+ic('pencil')+'<span class="k">'+T('changePin')+'</span>'+ic('chev','fwd')+'</button></div>':'')+'</div>'+
+  '<div class="rw"><button class="row" data-a="locktoggle">'+ic('lock')+'<span class="k">'+T('appLock')+'</span><span class="sw'+(lock?' on':'')+'"></span></button></div>'+secRows+'</div>'+
   '<div class="h">'+T('data')+'</div><div class="grp">'+
   '<div class="rw"><button class="row" data-a="dd" data-v="cur">'+ic('coin')+'<span class="k">'+T('currency')+'</span><span class="v">'+cur()+'</span>'+ic('sel')+'</button>'+dd('cur',curs,s.currency)+'</div>'+
   '<div class="rw"><button class="row" data-a="export">'+ic('ul')+'<span class="k">'+T('backup')+'</span>'+ic('chev','fwd')+'</button></div>'+
@@ -229,14 +267,32 @@ function openEditName(){
   layer('ov','<div class="bk" data-a="bk" data-l="ov"></div><div class="sh"><div class="grab"></div><h3>'+T('editName')+'</h3><div class="avp"><div class="pav" id="pv">'+esc(first(n||T('defShop')))+'</div><div class="hint" style="margin:0">'+T('picHint')+'</div></div><label class="lb">'+T('shopName')+'</label><input class="in" id="nm" maxlength="30" value="'+esc(n)+'" autocomplete="off"><div class="acts"><button class="btn btn-o" data-a="bk" data-l="ov">'+T('cancel')+'</button><button class="btn btn-pri w2" data-a="savename">'+T('save')+'</button></div></div>');
 }
 
+function openAccent(){
+  var cur0=db.settings.accent||ACCENTS[0];
+  openMenu('<h3 style="margin-bottom:12px">'+T('accent')+'</h3><div class="sws">'+ACCENTS.map(function(c){return '<button class="swc" data-a="setacc" data-v="'+c+'" style="background:'+c+';color:'+onColor(c)+'">'+(c===cur0?ic('check'):'')+'</button>'}).join('')+'</div>');
+}
+function openAmts(){
+  var s=db.settings,custom=s.amtMode==='custom',pr=amtPair();
+  function sw(list,sel,act){return '<div class="sws">'+list.map(function(c){return '<button class="swc" data-a="'+act+'" data-v="'+c+'" style="background:'+c+';color:'+onColor(c)+'">'+(c.toLowerCase()===String(sel).toLowerCase()?ic('check'):'')+'</button>'}).join('')+'</div>'}
+  openMenu('<h3 style="margin-bottom:12px">'+T('amts')+'</h3><div class="seg"><button class="'+(custom?'':'on')+'" data-a="amode" data-v="auto">'+T('auto')+'</button><button class="'+(custom?'on':'')+'" data-a="amode" data-v="custom">'+T('custom')+'</button></div>'+
+  '<div class="pvw"><div><span>'+T('shop')+'</span><b style="color:var(--org)">35,000</b></div><div><span>'+T('people')+'</span><b style="color:var(--grn)">12,500</b></div></div>'+
+  (custom?'<label class="lb">'+T('shopAmt')+'</label>'+sw(SHOPC,pr[0],'setshopc')+'<label class="lb">'+T('peopleAmt')+'</label>'+sw(PEOPLEC,pr[1],'setpplc'):'<p class="hint">'+T('amtAutoHint')+'</p>'));
+}
+
 /* ---------- app lock ---------- */
-var lk=null,needLock=false,skipNext=0,fails=0,blockedUntil=0;
+var lk=null,hiddenAt=0,skipNext=0,fails=0,blockedUntil=0,bioOK=false;
 function sha(s){
   if(W.crypto&&W.crypto.subtle&&W.TextEncoder)return W.crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});
   var h=5381,i;for(i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return Promise.resolve('f'+h);
 }
 function lockEl(){return $('#lock')}
-function showLock(mode,cb,cancelable){lk={mode:mode,buf:'',first:'',cb:cb||null,cancel:!!cancelable,busy:false};drawLock('');lockEl().classList.add('on')}
+function isBio(){return !!(db.settings.lock&&db.settings.lock.m==='bio')}
+function showLock(mode,cb,cancelable){
+  lk={mode:mode,buf:'',first:'',cb:cb||null,cancel:!!cancelable,busy:false};
+  lockEl().classList.add('on');
+  if(mode==='unlock'&&isBio()){drawBio('',false);bioUnlock();return}
+  drawLock('');
+}
 function hideLock(){lk=null;lockEl().classList.remove('on');lockEl().innerHTML=''}
 function lkTitle(){return T({unlock:'enterPin',verify:'curPin',set:'setPin',confirm:'confirmPin',setnew:'newPin'}[lk.mode])}
 function drawLock(msg,err){
@@ -245,11 +301,14 @@ function drawLock(msg,err){
   keys+='<button data-a="lk" data-k="0">0</button><button class="ge" data-a="lk" data-k="del">'+ic('back')+'</button>';
   lockEl().innerHTML='<div class="lk"><div class="lg">'+LOGO+'</div><h2>'+lkTitle()+'</h2><div class="sb'+(err?' err':'')+'" id="lkm">'+esc(msg||'')+'</div><div class="pd" id="pd"><i></i><i></i><i></i><i></i></div><div class="kp">'+keys+'</div></div>';
 }
+function drawBio(msg,off){
+  lockEl().innerHTML='<div class="lk"><div class="lg">'+LOGO+'</div><h2>'+T('app')+'</h2><div class="sb'+(msg?' err':'')+'">'+esc(msg||'')+'</div><div class="bt"><button class="btn btn-pri" data-a="bioretry">'+ic('finger')+T('bioBtn')+'</button>'+(off?'<button class="btn btn-o" style="margin-top:10px" data-a="biooff">'+T('bioOff')+'</button>':'')+'</div></div>';
+}
 function dots(){var d=lockEl().querySelectorAll('.pd i');for(var i=0;i<4;i++)d[i].className=i<lk.buf.length?'on':''}
 function lkMsg(m,err){var e=$('#lkm');if(e){e.textContent=m;e.className='sb'+(err?' err':'')}}
 function lkErr(m){
   lkMsg(m,true);var pd=$('#pd');if(pd){pd.classList.remove('sh2');void pd.offsetWidth;pd.classList.add('sh2')}
-  lk.buf='';lk.busy=false;setTimeout(function(){if(lk)dots()},250);
+  lk.buf='';lk.busy=false;setTimeout(function(){if(lk&&$('#pd'))dots()},250);
 }
 function lkKey(k){
   if(!lk||lk.busy)return;
@@ -273,19 +332,37 @@ function lkDone(mode,pin){
   if(mode==='set'||mode==='setnew'){lk.first=pin;lk.buf='';lk.mode='confirm';lk.busy=false;drawLock('');return}
   if(mode==='confirm'){
     if(pin!==lk.first){lk.mode='set';lk.buf='';lk.first='';lk.busy=false;drawLock(T('pinMismatch'),true);return}
-    var s=uid();sha(s+pin).then(function(h){db.settings.lock={s:s,h:h};save();hideLock();toast(T('lockSet'));render()});
+    var s=uid();sha(s+pin).then(function(h){db.settings.lock={m:'pin',s:s,h:h};save();hideLock();toast(T('lockSet'));render()});
   }
 }
-function lockToggle(){
-  if(db.settings.lock)showLock('verify',function(){db.settings.lock=null;save();toast(T('lockOff'));render()},true);
-  else{showLock('set',null,true);lkMsg(T('pinHint'))}
+/* biometrics */
+function bioAvail(cb){var B=PL('BiometricAuthNative');if(!B){cb(false);return}try{B.checkBiometry().then(function(r){cb(!!(r&&r.isAvailable))}).catch(function(){cb(false)})}catch(e){cb(false)}}
+function bioAuth(cb){
+  var B=PL('BiometricAuthNative');if(!B){cb(false,'unavailable');return}
+  skipNext=Date.now()+120000;
+  try{
+    B.internalAuthenticate({reason:T('bioReason'),androidTitle:T('app'),cancelTitle:T('cancel'),allowDeviceCredential:true})
+      .then(function(){skipNext=Date.now()+1500;cb(true)})
+      .catch(function(e){skipNext=Date.now()+1500;var c=(e&&e.code)||'';cb(false,/NotAvailable|NotEnrolled|passcodeNotSet|noDeviceCredential/i.test(c)?'unavailable':c)});
+  }catch(e){skipNext=0;cb(false,'unavailable')}
 }
-function lockChange(){showLock('verify',function(){showLock('setnew',null,true)},true)}
-function markHidden(){if(db.settings.lock&&!lk)needLock=true}
+function bioUnlock(){bioAuth(function(ok,err){if(ok){hideLock();return}if(!lk)return;var un=err==='unavailable';drawBio(un?T('bioUnavail'):'',un)})}
+function verifyThen(cb){if(isBio())bioAuth(function(ok){if(ok)cb()});else showLock('verify',cb,true)}
+function startPin(){showLock('set',null,true);lkMsg(T('pinHint'))}
+function startBio(){bioAuth(function(ok,err){if(ok){db.settings.lock={m:'bio'};save();toast(T('lockSet'));render()}else if(err==='unavailable')toast(T('bioUnavail'))})}
+function lockToggle(){
+  if(db.settings.lock){verifyThen(function(){db.settings.lock=null;save();toast(T('lockOff'));render()});return}
+  bioAvail(function(ok){bioOK=ok;if(!ok){startPin();return}
+    openMenu('<h3 style="margin-bottom:6px">'+T('lockMethod')+'</h3><button class="mi" data-a="mpin">'+ic('lock')+T('pin')+'</button><button class="mi" data-a="mbio">'+ic('finger')+T('fingerprint')+'</button>')});
+}
+function lockChange(){verifyThen(function(){showLock('setnew',null,true)})}
+function markHidden(){if(db.settings.lock&&!lk&&!hiddenAt)hiddenAt=Date.now()}
 function onShown(){
-  if(skipNext&&Date.now()<skipNext){skipNext=0;needLock=false;return}
+  if(skipNext&&Date.now()<skipNext){skipNext=0;hiddenAt=0;return}
   skipNext=0;
-  if(needLock&&db.settings.lock&&!lk){needLock=false;stack.slice().forEach(function(x){closeLayer(x.id)});showLock('unlock')}
+  if(!hiddenAt)return;
+  var away=Date.now()-hiddenAt;hiddenAt=0;
+  if(db.settings.lock&&!lk&&away>=(db.settings.lockDelay||0)*1000){stack.slice().forEach(function(x){closeLayer(x.id)});showLock('unlock')}
 }
 
 /* ---------- backup ---------- */
@@ -309,7 +386,7 @@ function importBackup(file){
       confirmBox(T('impAsk'),T('impBtn'),function(){
         var keep=db.settings,f=defaults();
         db={v:1,settings:Object.assign(f.settings,d.settings||{}),persons:d.persons,entries:d.entries};
-        db.settings.lock=keep.lock;db.settings.onboarded=true;
+        db.settings.lock=keep.lock;db.settings.lockDelay=keep.lockDelay;db.settings.onboarded=true;
         save();ui.pid=null;applyLang();render();toast(T('impOk'));
       });
     }catch(e){toast(T('impBad'))}
@@ -353,6 +430,18 @@ setlang:function(el){db.settings.lang=el.dataset.v;ui.dd=null;save();applyLang()
 settheme:function(el){db.settings.theme=el.dataset.v;ui.dd=null;save();render()},
 setcur:function(el){db.settings.currency=el.dataset.v;ui.dd=null;save();render()},
 locktoggle:lockToggle,lockchange:lockChange,
+mpin:function(){closeLayer('ov');startPin()},
+mbio:function(){closeLayer('ov');startBio()},
+setlockm:function(el){var v=el.dataset.v;ui.dd=null;render();if(v===((db.settings.lock&&db.settings.lock.m)||'pin'))return;verifyThen(v==='bio'?startBio:startPin)},
+setlockd:function(el){db.settings.lockDelay=Number(el.dataset.v);ui.dd=null;save();render()},
+bioretry:function(){bioUnlock()},
+biooff:function(){db.settings.lock=null;save();hideLock();render()},
+accent:openAccent,
+setacc:function(el){db.settings.accent=el.dataset.v;save();closeLayer('ov');render()},
+amts:openAmts,
+amode:function(el){var s=db.settings;if(el.dataset.v==='custom'){var p=amtPair();s.amtShop=s.amtShop||p[0];s.amtPeople=s.amtPeople||p[1]}s.amtMode=el.dataset.v;save();render();openAmts()},
+setshopc:function(el){db.settings.amtShop=el.dataset.v;save();render();openAmts()},
+setpplc:function(el){db.settings.amtPeople=el.dataset.v;save();render();openAmts()},
 lk:function(el){lkKey(el.dataset.k)},
 lkcancel:function(){hideLock()},
 call:function(){skipNext=Date.now()+90000},
@@ -388,5 +477,6 @@ if(W.matchMedia)try{W.matchMedia('(prefers-color-scheme: dark)').addEventListene
 /* ---------- init ---------- */
 applyLang();render();
 if(db.settings.lock)showLock('unlock');
+bioAvail(function(ok){bioOK=ok;if(!ui.pid&&ui.tab==='profile'&&db.settings.onboarded)render()});
 W.__app={db:function(){return db},ui:ui,render:render};
 })();

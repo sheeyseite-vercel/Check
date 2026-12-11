@@ -4,6 +4,7 @@
   "private": true,
   "description": "Offline shop debts ledger (Android, Capacitor)",
   "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^8.0.2",
     "@capacitor/android": "^6.2.0",
     "@capacitor/app": "^6.0.2",
     "@capacitor/core": "^6.2.0",

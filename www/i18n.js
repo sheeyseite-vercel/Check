@@ -1,6 +1,6 @@
 window.I18N={
 ar:{
-app:'دفتر الديون',skip:'تخطي',next:'التالي',start:'ابدأ',
+accent:'لون التطبيق',amts:'ألوان المبالغ',auto:'تلقائي',custom:'مخصص',shopAmt:'مبالغ «على المحل»',peopleAmt:'مبالغ «للمحل»',amtAutoHint:'تُختار الألوان تلقائيًا لتناسب لون التطبيق.',lockMethod:'طريقة الفتح',pin:'رمز',fingerprint:'بصمة',lockAfter:'القفل بعد',immediately:'فورًا',m30:'30 ثانية',m1:'دقيقة',m5:'5 دقائق',m15:'15 دقيقة',bioBtn:'افتح بالبصمة',bioReason:'افتح التطبيق',bioUnavail:'البصمة غير متاحة على هذا الجهاز.',bioOff:'إلغاء القفل',app:'Debt Tracker',skip:'تخطي',next:'التالي',start:'ابدأ',
 ob1t:'ديونك في مكان واحد',ob1d:'سجّل ما على المحل وما للمحل عند الناس، واعرف الإجمالي في أي لحظة. بلا إنترنت.',
 ob2t:'قسمان واضحان',ob2d:'«على المحل» للديون التي يدين بها المحل، و«للمحل» للديون التي يدين بها الناس للمحل.',
 ob3t:'اسم محلك',ob3d:'تظهر صورة الملف بأول حرف منه. يمكنك تغييره لاحقًا.',ob3ph:'مثال: بقالة الأمل',
@@ -27,7 +27,7 @@ itm:function(n){return n==1?'صنف واحد':n==2?'صنفان':n<=10?n+' أصن
 rel:function(d){return d<=0?'اليوم':d==1?'أمس':d==2?'قبل يومين':d<=10?'قبل '+d+' أيام':'قبل '+d+' يومًا'}
 },
 en:{
-app:'Debt Book',skip:'Skip',next:'Next',start:'Start',
+accent:'App color',amts:'Amount colors',auto:'Auto',custom:'Custom',shopAmt:'"Shop owes" amounts',peopleAmt:'"Owed to shop" amounts',amtAutoHint:'Colors are picked automatically to suit the app color.',lockMethod:'Unlock method',pin:'PIN',fingerprint:'Fingerprint',lockAfter:'Lock after',immediately:'Immediately',m30:'30 seconds',m1:'1 minute',m5:'5 minutes',m15:'15 minutes',bioBtn:'Unlock with fingerprint',bioReason:'Unlock the app',bioUnavail:'Fingerprint is not available on this device.',bioOff:'Turn off lock',app:'Debt Tracker',skip:'Skip',next:'Next',start:'Start',
 ob1t:'Your debts, in one place',ob1d:'Record what the shop owes and what people owe the shop, and see the total at any time. No internet needed.',
 ob2t:'Two clear sections',ob2d:'"Shop owes" is for debts the shop owes. "Owed to shop" is for debts people owe the shop.',
 ob3t:'Your shop name',ob3d:'Your profile picture shows its first letter. You can change it later.',ob3ph:'e.g. Hope Grocery',
@@ -54,7 +54,7 @@ itm:function(n){return n==1?'1 item':n+' items'},
 rel:function(d){return d<=0?'today':d==1?'yesterday':d+' days ago'}
 },
 fr:{
-app:'Carnet de dettes',skip:'Passer',next:'Suivant',start:'Commencer',
+accent:'Couleur de l\u2019app',amts:'Couleurs des montants',auto:'Auto',custom:'Personnalisé',shopAmt:'Montants « Dû par le magasin »',peopleAmt:'Montants « Dû au magasin »',amtAutoHint:'Les couleurs sont choisies automatiquement selon la couleur de l\u2019app.',lockMethod:'Méthode de déverrouillage',pin:'Code',fingerprint:'Empreinte',lockAfter:'Verrouiller après',immediately:'Immédiatement',m30:'30 secondes',m1:'1 minute',m5:'5 minutes',m15:'15 minutes',bioBtn:'Déverrouiller avec l\u2019empreinte',bioReason:'Déverrouiller l\u2019application',bioUnavail:'L\u2019empreinte n\u2019est pas disponible sur cet appareil.',bioOff:'Désactiver le verrouillage',app:'Debt Tracker',skip:'Passer',next:'Suivant',start:'Commencer',
 ob1t:'Vos dettes, au même endroit',ob1d:'Notez ce que le magasin doit et ce que les gens lui doivent, et voyez le total à tout moment. Sans internet.',
 ob2t:'Deux sections claires',ob2d:'« Dû par le magasin » pour ses dettes, « Dû au magasin » pour les dettes des clients.',
 ob3t:'Nom de votre magasin',ob3d:'La photo du profil affiche sa première lettre. Vous pourrez le changer plus tard.',ob3ph:'ex. Épicerie Espoir',
