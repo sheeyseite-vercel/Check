@@ -36,6 +36,7 @@ dl:'<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>',ul:'<path d="M12 16V5M8 9l4-4 4 4
 arrowl:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
 lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 back:'<path d="M20 6H9l-6 6 6 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM15 10l4 4M19 10l-4 4"/>',
+book:'<path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2V4zM6 18a2 2 0 0 1 2-2h11M10 8h6"/>',
 finger:'<path d="M12 11v3a5 5 0 0 1-1.5 3.5M8 14a4 4 0 0 1 8 0v1M6 12a6 6 0 0 1 12 0v2c0 2-.5 3.5-1.5 5M9 21c1-1.2 1.5-2.4 1.5-4M4 9a8 8 0 0 1 16 0"/>',
 palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-.9-.6-1.2-.6-2 0-.8.6-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4-4-8-9-8z"/><circle cx="7.5" cy="11" r=".9"/><circle cx="10" cy="7.5" r=".9"/><circle cx="14.5" cy="7.5" r=".9"/>',
 drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'
@@ -97,7 +98,7 @@ function applyColors(){
 /* ---------- theme / language / status bar ---------- */
 function isDark(){var t=db.settings.theme;return t==='dark'||(t==='system'&&W.matchMedia&&W.matchMedia('(prefers-color-scheme: dark)').matches)}
 function statusBar(color,dark){var S=PL('StatusBar');if(!S)return;try{S.setOverlaysWebView({overlay:false});S.setStyle({style:dark?'DARK':'LIGHT'});S.setBackgroundColor({color:color})}catch(e){}}
-function applyTheme(){var d=isDark(),acc=db.settings.accent||ACCENTS[0];D.documentElement.setAttribute('data-theme',d?'dark':'light');applyColors();if(!db.settings.onboarded)statusBar(acc,lum(acc)<.42);else statusBar(d?'#121212':'#F7F7F7',d)}
+function applyTheme(){var d=isDark(),acc=db.settings.accent||ACCENTS[0];D.documentElement.setAttribute('data-theme',d?'dark':'light');applyColors();if(!db.settings.onboarded){var pc=d?mix(acc,'#000000',.2):acc;statusBar(pc,lum(pc)<.42)}else statusBar(d?'#121212':'#F7F7F7',d)}
 function applyLang(){L=db.settings.lang&&I[db.settings.lang]?db.settings.lang:detectLang();D.documentElement.lang=L;D.documentElement.dir=L==='ar'?'rtl':'ltr';D.title=T('app')}
 
 /* ---------- ui state ---------- */
@@ -121,9 +122,9 @@ function render(){
 function obHTML(){
   var i=ui.ob,t=T('ob'+(i+1)+'t'),d=T('ob'+(i+1)+'d');
   return '<div class="ob"><div class="sk">'+(i<2?'<button data-a="obskip">'+T('skip')+'</button>':'')+'</div>'+
-  '<div class="tile" style="background:none">'+LOGO+'</div><h2>'+t+'</h2><p>'+d+'</p>'+
+  '<div class="obm"><div class="tile" style="background:none">'+LOGO+'</div><h2>'+t+'</h2><p>'+d+'</p>'+
   (i===2?'<input id="obn" maxlength="30" placeholder="'+esc(T('ob3ph'))+'" value="'+esc(db.settings.shopName)+'" autocomplete="off">':'')+
-  '<div class="dots"><i class="'+(i===0?'on':'')+'"></i><i class="'+(i===1?'on':'')+'"></i><i class="'+(i===2?'on':'')+'"></i></div>'+
+  '<div class="dots"><i class="'+(i===0?'on':'')+'"></i><i class="'+(i===1?'on':'')+'"></i><i class="'+(i===2?'on':'')+'"></i></div></div>'+
   '<button class="nx" data-a="'+(i<2?'obnext':'obstart')+'">'+T(i<2?'next':'start')+'</button></div>';
 }
 function finishOb(){var n=$('#obn');if(n)db.settings.shopName=n.value.trim();db.settings.onboarded=true;save();render()}
@@ -139,11 +140,12 @@ function homeHTML(){
   '<div class="search">'+ic('search')+'<input id="q" placeholder="'+esc(T('search'))+'" value="'+esc(ui.q)+'" autocomplete="off"></div>'+
   '<div class="list" id="list">'+listHTML()+'</div></div>';
 }
+function emptyBox(text,icon){var p=String(text).split('\n');return '<div class="empty"><div class="eic">'+ic(icon||'book')+'</div><b>'+esc(p[0])+'</b>'+(p[1]?'<span>'+esc(p[1])+'</span>':'')+'</div>'}
 function listHTML(){
   var q=ui.q.trim().toLowerCase(),all=secList(ui.tab);
   var ps=all.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1||(p.phone||'').indexOf(q)>-1});
-  if(!all.length)return '<div class="empty">'+esc(T(ui.tab==='shop'?'emptyShop':'emptyPeople')).replace(/\n/g,'<br>')+'</div>';
-  if(!ps.length)return '<div class="empty">'+T('noMatch')+'</div>';
+  if(!all.length)return emptyBox(T(ui.tab==='shop'?'emptyShop':'emptyPeople'),'book');
+  if(!ps.length)return emptyBox(T('noMatch'),'search');
   ps.sort(function(a,b){var sa=bal(a.id)>0?0:1,sb=bal(b.id)>0?0:1;return sa-sb||lastAct(b)-lastAct(a)});
   return ps.map(cardHTML).join('');
 }
@@ -164,11 +166,11 @@ function detailHTML(){
   var b=bal(p.id),sec=p.sec;
   var ents=db.entries.filter(function(e){return e.pid===p.id}).sort(function(a,b){return b.date<a.date?-1:b.date>a.date?1:b.at-a.at});
   return '<div class="view sec-'+sec+'"><div class="bar"><button class="cb" data-a="back">'+ic('arrowl','fwd')+'</button><button class="cb" data-a="more">'+ic('dots')+'</button></div>'+
-  '<div class="ph"><div class="av">'+esc(first(p.name))+'</div><div class="t"><b>'+esc(p.name)+'</b><span><bdi>'+esc(p.phone||'')+'</bdi></span></div>'+
-  (p.phone?'<a class="call" data-a="call" href="tel:'+esc(p.phone.replace(/[^\d+]/g,''))+'">'+ic('phonecall')+'</a>':'')+'</div>'+
-  '<div class="bal"><div class="l">'+T(sec==='shop'?'remShop':'remPeople')+'</div><div class="b'+(b>0?'':' z')+'">'+fmt(b)+' <small>'+cur()+'</small></div>'+
+  '<div class="hero"><div class="av big">'+esc(first(p.name))+'</div><b class="hn">'+esc(p.name)+'</b>'+
+  (p.phone?'<a class="call" data-a="call" href="tel:'+esc(p.phone.replace(/[^\d+]/g,''))+'">'+ic('phonecall')+'<bdi>'+esc(p.phone)+'</bdi></a>':'')+
+  '<div class="l">'+T(sec==='shop'?'remShop':'remPeople')+'</div><div class="b'+(b>0?'':' z')+'">'+fmt(b)+' <small>'+cur()+'</small></div>'+
   '<div class="two"><button class="btn btn-sec" data-a="newdebt">'+ic('plus')+T('newDebt')+'</button><button class="btn btn-l" data-a="pay">'+ic('check')+T('addPay')+'</button></div></div>'+
-  '<div class="h">'+T('history')+'</div>'+(ents.length?'<div class="grp">'+ents.map(entHTML).join('')+'</div>':'<div class="empty">'+T('noEntries')+'</div>')+'</div>';
+  '<div class="h">'+T('history')+'</div><div class="hist">'+(ents.length?'<div class="grp">'+ents.map(entHTML).join('')+'</div>':emptyBox(T('noEntries'),'list'))+'</div></div>';
 }
 function entHTML(e){
   var d=e.type==='debt',col=d?'var(--sec)':'var(--oth)';
@@ -227,11 +229,11 @@ function openDebtForm(sec,pid){
   var names=secList(sec).map(function(x){return '<option value="'+esc(x.name)+'">'}).join('');
   var chips=[100,500,1000,5000,10000].map(function(v){return '<button data-a="chip" data-v="'+v+'">'+fmt(v)+'</button>'}).join('');
   layer('ov','<div class="full sec-'+sec+'"><div class="fh"><h3>'+T(sec==='shop'?'fDebtShop':'fDebtPeople')+'</h3><button class="cb" data-a="bk" data-l="ov">'+ic('x')+'</button></div><div class="body">'+
-  '<label class="lb">'+T('name')+'</label><input class="in" id="fn" list="dl" autocomplete="off" '+(p?'readonly value="'+esc(p.name)+'"':'')+'><datalist id="dl">'+names+'</datalist>'+
-  '<label class="lb">'+T('phone')+'</label><input class="in" id="fp" type="tel" inputmode="tel" value="'+esc(p?p.phone||'':'')+'">'+
-  '<label class="lb">'+T('amount')+' ('+cur()+')</label><input class="in big" id="fa" inputmode="decimal" placeholder="0" autocomplete="off"><div class="chips">'+chips+'</div>'+
-  '<button class="pc" data-a="purch"><span class="i">'+ic('list')+'</span><span class="m"><b>'+T('purchases')+'</b><span id="pcs">'+T('purHint')+'</span></span>'+ic('chev','fwd')+'</button>'+
-  '<label class="lb">'+T('date')+'</label><input class="in" id="fd" type="date" value="'+todayStr()+'"></div>'+
+  '<div class="fg"><label class="lb">'+T('name')+'</label><input class="in" id="fn" list="dl" autocomplete="off" '+(p?'readonly value="'+esc(p.name)+'"':'')+'><datalist id="dl">'+names+'</datalist></div>'+
+  '<div class="fg"><label class="lb">'+T('phone')+'</label><input class="in" id="fp" type="tel" inputmode="tel" value="'+esc(p?p.phone||'':'')+'"></div>'+
+  '<div class="fg"><label class="lb">'+T('amount')+' ('+cur()+')</label><input class="in big" id="fa" inputmode="decimal" placeholder="0" autocomplete="off"><div class="chips">'+chips+'</div></div>'+
+  '<div class="fg"><button class="pc" data-a="purch"><span class="i">'+ic('list')+'</span><span class="m"><b>'+T('purchases')+'</b><span id="pcs">'+T('purHint')+'</span></span>'+ic('chev','fwd')+'</button></div>'+
+  '<div class="fg"><label class="lb">'+T('date')+'</label><input class="in" id="fd" type="date" value="'+todayStr()+'"></div></div>'+
   '<div class="foot"><button class="btn btn-sec" data-a="savedebt">'+ic('check')+T('saveDebt')+'</button></div></div>');
 }
 function saveDebt(){
@@ -299,10 +301,10 @@ function drawLock(msg,err){
   var keys='';for(var n=1;n<=9;n++)keys+='<button data-a="lk" data-k="'+n+'">'+n+'</button>';
   keys+=lk.cancel?'<button class="ge" data-a="lkcancel">'+T('cancel')+'</button>':'<span></span>';
   keys+='<button data-a="lk" data-k="0">0</button><button class="ge" data-a="lk" data-k="del">'+ic('back')+'</button>';
-  lockEl().innerHTML='<div class="lk"><div class="lg">'+LOGO+'</div><h2>'+lkTitle()+'</h2><div class="sb'+(err?' err':'')+'" id="lkm">'+esc(msg||'')+'</div><div class="pd" id="pd"><i></i><i></i><i></i><i></i></div><div class="kp">'+keys+'</div></div>';
+  lockEl().innerHTML='<div class="lk"><div class="lt"><div class="lg">'+LOGO+'</div><h2>'+lkTitle()+'</h2><div class="sb'+(err?' err':'')+'" id="lkm">'+esc(msg||'')+'</div><div class="pd" id="pd"><i></i><i></i><i></i><i></i></div></div><div class="kp">'+keys+'</div></div>';
 }
 function drawBio(msg,off){
-  lockEl().innerHTML='<div class="lk"><div class="lg">'+LOGO+'</div><h2>'+T('app')+'</h2><div class="sb'+(msg?' err':'')+'">'+esc(msg||'')+'</div><div class="bt"><button class="btn btn-pri" data-a="bioretry">'+ic('finger')+T('bioBtn')+'</button>'+(off?'<button class="btn btn-o" style="margin-top:10px" data-a="biooff">'+T('bioOff')+'</button>':'')+'</div></div>';
+  lockEl().innerHTML='<div class="lk"><div class="lt"><div class="lg">'+LOGO+'</div><h2>'+T('app')+'</h2><div class="sb'+(msg?' err':'')+'">'+esc(msg||'')+'</div></div><div class="bt"><button class="btn btn-pri" data-a="bioretry">'+ic('finger')+T('bioBtn')+'</button>'+(off?'<button class="btn btn-o" style="margin-top:10px" data-a="biooff">'+T('bioOff')+'</button>':'')+'</div></div>';
 }
 function dots(){var d=lockEl().querySelectorAll('.pd i');for(var i=0;i<4;i++)d[i].className=i<lk.buf.length?'on':''}
 function lkMsg(m,err){var e=$('#lkm');if(e){e.textContent=m;e.className='sb'+(err?' err':'')}}
