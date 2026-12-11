@@ -1,0 +1,83 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > release.keystore
+          else
+            keytool -genkeypair -keystore release.keystore -alias check -keyalg RSA -keysize 2048 -validity 36500 -storepass checkdebts -keypass checkdebts -dname "CN=Check Debts, O=Check, C=DZ"
+          fi
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Apply icons, splash, signing and keyboard mode
+        run: |
+          RES=android/app/src/main/res
+          find $RES -name 'splash.png' -delete
+          rm -rf $RES/mipmap-anydpi-v26 $RES/mipmap-*/ic_launcher_foreground.png
+          cp -r resources/res/. $RES/
+          sed -i 's/<activity/<activity android:windowSoftInputMode="adjustResize"/' android/app/src/main/AndroidManifest.xml
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file('../../release.keystore')
+                      storePassword 'checkdebts'
+                      keyAlias 'check'
+                      keyPassword 'checkdebts'
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+          GRADLE
+
+      - name: Sync web assets
+        run: npx cap sync android
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-debts-apk
+          path: android/app/build/outputs/apk/release/*.apk
