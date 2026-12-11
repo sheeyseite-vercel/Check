@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -77,8 +80,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
+      - name: Rename APK
+        run: mv android/app/build/outputs/apk/release/*.apk debt-tracker.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: check-debts-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          name: debt-tracker-apk
+          path: debt-tracker.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Debt Tracker (latest)
+          files: debt-tracker.apk
