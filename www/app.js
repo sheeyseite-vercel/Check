@@ -47,8 +47,8 @@ function ic(n,c){return '<svg class="ic '+(c||'')+'" viewBox="0 0 24 24" fill="n
 var LOGO='<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" rx="24" fill="#EFF3F0"/><rect x="26" y="18" width="48" height="62" rx="7" fill="#19D46E"/><path d="M36 34H62M36 46H54M36 58H46" stroke="#EFF3F0" stroke-width="4" stroke-linecap="round"/><circle cx="68" cy="70" r="14" fill="#FF8F3A" stroke="#EFF3F0" stroke-width="4"/></svg>';
 
 /* ---------- data ---------- */
-function defaults(){return{v:1,settings:{lang:null,theme:'system',currency:'DZD',shopName:'',onboarded:false,lock:null,lockDelay:0,alerts:true,accent:'#2F9E6A',amtMode:'auto',amtShop:null,amtPeople:null},persons:[],entries:[]}}
-function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r),f=defaults();return{v:1,settings:Object.assign(f.settings,d.settings||{}),persons:d.persons||[],entries:d.entries||[]}}}catch(e){}return defaults()}
+function defaults(){return{v:1,settings:{lang:'fr',theme:'light',currency:'DZD',shopName:'',onboarded:false,lock:null,lockDelay:0,alerts:true,accent:'#2F9E6A',amtMode:'auto',amtShop:null,amtPeople:null,mv:2},persons:[],entries:[]}}
+function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r),f=defaults();var st=Object.assign(f.settings,d.settings||{});if(!(d.settings&&d.settings.mv)){if(st.theme==='system')st.theme='light';if(!st.lang)st.lang='fr';st.mv=2}return{v:1,settings:st,persons:d.persons||[],entries:d.entries||[]}}}catch(e){}return defaults()}
 var db=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('⚠')}scheduleAlerts()}
 function person(id){for(var i=0;i<db.persons.length;i++)if(db.persons[i].id===id)return db.persons[i];return null}
@@ -96,7 +96,7 @@ function applyColors(){
   var dark=isDark(),acc=db.settings.accent||ACCENTS[0],st=D.documentElement.style;
   function set(k,v){st.setProperty(k,v)}
   var pri=dark?mix(acc,'#000000',.2):acc,ptx=onColor(pri),bl=mix(acc,'#FFFFFF',.35);
-  set('--pri',pri);set('--pri-tx',ptx);set('--pri-sub',mix(ptx,pri,.25));
+  set('--pri',pri);set('--pri-tx',ptx);set('--pri-sub',ptx==='#FFFFFF'?'#EEF1F3':'#1E2622');
   if(dark){set('--btn-l',bl);set('--btn-l-tx',onColor(bl));set('--pill',mix(acc,'#121212',.74));set('--pill-tx',bl);set('--chip',mix(acc,'#1E1E1E',.8));set('--chip-tx',bl);set('--accent-fg',bl)}
   else{set('--btn-l',mix(acc,'#FFFFFF',.78));set('--btn-l-tx',mix(acc,'#000000',.62));set('--pill',mix(acc,'#FFFFFF',.8));set('--pill-tx',mix(acc,'#000000',.55));set('--chip',mix(acc,'#FFFFFF',.86));set('--chip-tx',mix(acc,'#000000',.55));set('--accent-fg',mix(acc,'#000000',.38))}
   var cb=dark?'#1E1E1E':'#FFFFFF',pr=amtPair(),a=ensure(pr[0],cb,dark),b=ensure(pr[1],cb,dark);
@@ -124,7 +124,7 @@ function render(){
   var v=$('.view',app),st=v?v.scrollTop:0;
   applyTheme();
   if(!db.settings.onboarded){app.innerHTML=obHTML();return}
-  app.innerHTML=ui.pid?detailHTML():(ui.tab==='profile'?profileHTML():ui.tab==='stats'?statsHTML():homeHTML())+navHTML();
+  app.innerHTML=ui.pid?detailHTML():(ui.tab==='profile'?profileHTML():ui.tab==='stats'?statsHTML():homeHTML()+addBarHTML())+navHTML();
   var nv=$('.view',app);if(nv&&st)nv.scrollTop=st;
 }
 
@@ -144,26 +144,26 @@ function secList(sec){return db.persons.filter(function(p){return p.sec===sec})}
 function secStats(sec){var t=0,n=0,od=0,oa=0;secList(sec).forEach(function(p){var b=bal(p.id);if(b>0){t+=b;n++;var d=dueInfo(p.id);if(d&&dayDiff(d.due)>0){od++;oa+=d.amount}}});return{total:Math.round(t*100)/100,n:n,od:od,oa:Math.round(oa*100)/100}}
 function homeHTML(){
   var sec=ui.tab,s=secStats(sec);
-  return '<div class="view sec-'+sec+'"><div class="top">'+T(sec)+'</div>'+
-  '<section class="sum"><div class="l">'+T(sec==='shop'?'totShop':'totPeople')+'</div><div class="b">'+fmt(s.total)+' <small>'+cur()+'</small></div><div class="m">'+I[L].cnt(s.n)+(s.od?' · '+s.od+' '+T('overdue'):'')+'</div>'+
-  '<button class="btn btn-l" data-a="add">'+ic('plus')+T(sec==='shop'?'addShop':'addPeople')+'</button></section>'+
-  '<div class="search">'+ic('search')+'<input id="q" placeholder="'+esc(T('search'))+'" value="'+esc(ui.q)+'" autocomplete="off"></div>'+
+  return '<div class="view sec-'+sec+'"><div class="search"><input id="q" placeholder="'+esc(T('search'))+'" value="'+esc(ui.q)+'" autocomplete="off"></div>'+
+  '<section class="sum"><div class="l">'+T(sec==='shop'?'totShop':'totPeople')+'</div><div class="b">'+fmt(s.total)+' <small>'+cur()+'</small></div></section>'+
   '<div class="list" id="list">'+listHTML()+'</div></div>';
 }
+function addBarHTML(){return '<div class="addbar"><button class="addb" data-a="add">'+T(ui.tab==='shop'?'addShop':'addPeople')+'</button></div>'}
 function emptyBox(text,icon){var p=String(text).split('\n');return '<div class="empty"><div class="eic">'+ic(icon||'book')+'</div><b>'+esc(p[0])+'</b>'+(p[1]?'<span>'+esc(p[1])+'</span>':'')+'</div>'}
 function listHTML(){
   var q=ui.q.trim().toLowerCase(),all=secList(ui.tab);
-  var ps=all.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1||(p.phone||'').indexOf(q)>-1});
+  function pre(p){var n=p.name.toLowerCase();return n.indexOf(q)===0?0:n.split(/\s+/).some(function(w){return w.indexOf(q)===0})?1:(p.phone||'').replace(/\s+/g,'').indexOf(q.replace(/\s+/g,''))>-1?2:9}
+  var ps=all.filter(function(p){return !q||pre(p)<9});
   if(!all.length)return emptyBox(T(ui.tab==='shop'?'emptyShop':'emptyPeople'),'book');
   if(!ps.length)return emptyBox(T('noMatch'),'search');
-  ps.sort(function(a,b){var sa=bal(a.id)>0?0:1,sb=bal(b.id)>0?0:1;return sa-sb||lastAct(b)-lastAct(a)});
+  ps.sort(function(a,b){var sa=bal(a.id)>0?0:1,sb=bal(b.id)>0?0:1;return (q?pre(a)-pre(b):0)||sa-sb||lastAct(b)-lastAct(a)});
   return ps.map(cardHTML).join('');
 }
 function dueLine(p,open){if(!open)return '';var d=dueInfo(p.id);if(!d)return '';var x=dueTxt(d.due);return '<div class="dv'+(x.late?' late':'')+'">'+ic('cal')+x.t+' · '+fmt(d.amount)+' '+cur()+'</div>'}
 function cardHTML(p){
   var b=bal(p.id),ld=lastDebt(p.id),open=b>0;
   return '<button class="card" data-a="open" data-id="'+p.id+'"><div class="r"><div class="av">'+esc(first(p.name))+'</div><div class="nm">'+esc(p.name)+'</div>'+
-  '<div class="amt'+(open?'':' z')+'"><b class="'+(open?'':'st')+'">'+(open?fmt(b):T('settled'))+'</b><small>'+(open?cur():'')+'</small></div></div>'+
+  '<div class="amt'+(open?'':' z')+'"><b class="'+(open?'':'st')+'">'+(open?fmt(b):T('settled'))+'</b>'+(open?'<small>'+cur()+'</small>':'')+'</div></div>'+
   '<div class="s"><span>'+(p.phone?ic('phone')+'<bdi>'+esc(p.phone)+'</bdi>':'')+'</span><span>'+(ld?T('lastDebt')+rel(ld):T('noDebt'))+'</span></div>'+dueLine(p,open)+'</button>';
 }
 function navHTML(){
