@@ -45,6 +45,8 @@ jobs:
           find $RES -name 'splash.png' -delete
           rm -rf $RES/mipmap-anydpi-v26 $RES/mipmap-*/ic_launcher_foreground.png
           cp -r resources/res/. $RES/
+          mkdir -p android/app/src/main/java/com/check/debts
+          cp android-extra/*.java android/app/src/main/java/com/check/debts/
           sed -i 's/<activity/<activity android:windowSoftInputMode="adjustResize"/' android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
           cat >> android/app/build.gradle <<'GRADLE'
